@@ -1,0 +1,166 @@
+\documentclass[9.5pt,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[letterpaper,margin=0.55in,top=0.52in,bottom=0.55in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black,
+    pdftitle={Aproximacion Determinista al ECDLP mediante Mapeo Hipercubico Meru-Pingala (Q_b)},
+    pdfauthor={Axel Domingo Padilla Arriaga}
+}
+
+\setlength{\columnsep}{16pt}
+\setlength{\parskip}{2pt}
+
+\title{\vspace{-1.4em}\Large\textbf{Aproximaci\'on Determinista al ECDLP mediante Mapeo Hiperc\'ubico Meru-Pingala ($Q_b$): An\'alisis T\'ecnico, Comparativa Asint\'otica (2026) y Registro de Prioridad}}
+
+\author{
+    \textbf{Axel Domingo Padilla Arriaga}\\
+    \small Independent Applied Mathematics \& Computational Systems Research\\
+    \small Referencia base: \href{https://doi.org/10.5281/zenodo.23054158}{\texttt{DOI: 10.5281/zenodo.23054158}} \quad|\quad
+    C\'odigo reproducible: \href{https://github.com/deliciosoradha/ecdlp-hypercube-qb-benchmark}{\texttt{github.com/deliciosoradha/ecdlp-hypercube-qb-benchmark}}
+}
+
+\date{\small Noviembre 2026 \quad(\emph{L\'inea de investigaci\'on y prioridad: Junio -- Noviembre 2026})}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\begin{abstract}
+\noindent El Problema del Logaritmo Discreto en Curvas El\'ipticas (ECDLP) sustenta la seguridad de ECDSA y de las principales redes blockchain. Tradicionalmente, los ataques cl\'asicos \'optimos (como Pollard's Rho) dependen de caminatas pseudoaleatorias con complejidad $\mathcal{O}(\sqrt{n}) = 2^{b/2}$. Este documento presenta de forma pr\'actica y rigurosa la formulaci\'on determinista Meru-Pingala sobre el hipercubo $Q_b$ (desarrollada desde junio de 2026), la contrasta con el algoritmo determinista subexponencial publicado el 23 de noviembre de 2026 por Liu, Zhang y Ren ($2^{O(b/\sqrt{\log\log b})} = p^{o(1)}$), valida emp\'iricamente su comportamiento en curvas primas certificadas ($b \in \{16,20,24\}$) frente a Baby-Step Giant-Step (BSGS) bajo una compuerta determinista de invariantes con recibo encadenado SHA-256, y establece con precisi\'on el alcance t\'ecnico, pr\'actico y de prioridad intelectual del trabajo.
+\end{abstract}
+
+\section{Fundamento T\'ecnico: Por qu\'e resiste el ECDLP}
+Dada una curva el\'iptica no singular sobre un campo finito primo $\mathbb{F}_p$:
+\begin{equation}
+E(\mathbb{F}_p):\; y^2 \equiv x^3 + ax + b \pmod{p}, \qquad 4a^3 + 27b^2 \not\equiv 0 \pmod{p}
+\label{eq:ec}
+\end{equation}
+y un punto generador p\'ublico $G \in E(\mathbb{F}_p)$ de orden primo $n$ (con $b = \lceil \log_2 n \rceil$ bits), la clave p\'ublica se obtiene mediante multiplicaci\'on escalar:
+\begin{equation}
+Q = dG = \underbrace{G + G + \dots + G}_{d\text{ veces}}, \qquad d \in [1, n-1].
+\label{eq:scalar}
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Hacia adelante (f\'acil):} Calcular $Q$ requiere a lo sumo $b$ doblados y $b$ sumas de puntos ($\mathcal{O}(\log n)$) mediante \emph{double-and-add}.
+    \item \textbf{Hacia atr\'as (inviable):} La reducci\'on m\'odulo $p$ destruye cualquier noci\'on de cercan\'ia o gradiente entre $dG$ y $(d+1)G$. Al no existir factorizaci\'on \'util sobre los puntos de la curva, los algoritmos cl\'asicos quedan atrapados en $\mathcal{O}(\sqrt{n})$ ($2^{128}$ pasos para $b=256$), chocando contra el l\'imite termodin\'amico de Landauer~\cite{landauer1961}:
+    \begin{equation}
+    E \ge k_B T \ln 2 \approx 2.87 \times 10^{-21}\,\text{J/bit irreversible} \quad (T = 300\,\text{K}),
+    \label{eq:landauer}
+    \end{equation}
+    lo que exige $\ge 9.77 \times 10^{17}\,\text{J}$ ($\approx 2.71 \times 10^{11}\,\text{kWh}$) s\'olo para $2^{128}$ borrados irreversibles elementales.
+\end{itemize}
+
+\section{Formulaci\'on Determinista Meru-Pingala sobre $Q_b$}
+En lugar de tratar $d$ como un entero opaco o recorrer el grupo con saltos aleatorios, la formulaci\'on Meru-Pingala proyecta el escalar secreto sobre el hipercubo booleano $b$-dimensional $Q_b = \{0,1\}^b$ y precomputa la base di\'adica p\'ublica $\mathcal{B} = \{2^0 G, 2^1 G, \dots, 2^{b-1} G\}$ ($\mathcal{O}(b)$ puntos en memoria):
+\begin{equation}
+Q = \sum_{j=0}^{b-1} d_j \cdot (2^j G), \qquad \mathbf{d} = (d_0, d_1, \dots, d_{b-1}) \in Q_b.
+\label{eq:dyadic}
+\end{equation}
+El mapeo opera mediante operadores biyectivos 100\% deterministas (cero bits aleatorios):
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Uddishta (Rango):} $r(\mathbf{d}) = \sum_{j=0}^{b-1} d_j 2^j = d$.
+    \item \textbf{Nashta (Desempaquetado):} $d_j = \lfloor d / 2^j \rfloor \bmod 2$. Sobre cada estrato fijo $S_k$, el desenrango combin\'adico $r \mapsto (c_1 < \dots < c_k)$ con $r = \sum_{i=1}^{k}\binom{c_i}{i}$ permite particionamiento paralelo sin coordinaci\'on en GPU con memoria $\mathcal{O}(1)$ por hilo.
+    \item \textbf{Estratificaci\'on Meru-Prast\=ara:} $Q_b$ se particiona en $b+1$ capas disjuntas seg\'un el peso de Hamming $k = \operatorname{wt}(\mathbf{d}) = \sum_{j=0}^{b-1} d_j$, donde cada estrato tiene cardinalidad exacta $|S_k| = \binom{b}{k}$ y $\sum_{k=0}^{b}\binom{b}{k} = 2^b$.
+\end{enumerate}
+
+\noindent\textbf{Comportamiento pr\'actico:}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Claves con baja entrop\'ia o bajo peso de Hamming ($k \ll b/2$):} La b\'usqueda determinista por estratos $S_1, S_2, \dots, S_k$ colapsa el espacio de b\'usqueda de $2^b$ a $\sum_{i=1}^{k}\binom{b}{i}$, encontrando $d$ sin aleatoriedad y en tiempo \'ordenes de magnitud menor que la b\'usqueda lineal o BSGS (para $b=256$, el umbral cr\'itico bajo $2^{128}$ es $k^* = 29$).
+    \item \textbf{Claves uniformes ($k \approx b/2$):} El estrato central domina con $\binom{b}{b/2} \approx 2^b / \sqrt{\pi b / 2}$ ($2^{251.7}$ para $b=256$). Esto demuestra de forma falsable que la estratificaci\'on pura ordena el espacio de forma determinista y paralelizable en GPU, pero requiere una capa adicional de compresi\'on algebraica para perforar la barrera $2^{b/2}$.
+\end{itemize}
+
+\section{Comparativa con Liu, Zhang \& Ren (23 Nov 2026)}
+El preprint de Liu, Zhang y Ren (\emph{A Deterministic Subexponential-time Algorithm for the Discrete Logarithm Problem}, 23 de noviembre de 2026)~\cite{lzr2026} rompe la barrera asint\'otica $p^{1/2}$ sin bits aleatorios combinando (i) bases de factores deterministas en intervalos afines y (ii) contracci\'on parcial de tensores booleanos de Cauchy-Hermite sobre $\Theta(b)$ cables frontera (OpenAI, octubre de 2026). Sin embargo, evaluando la curva normalizada $\log_2 T_{\text{LZR}}(b) = b/\sqrt{\log_2\log_2 b}$ (incluso con constante ideal $c=1$), el cruce exacto frente a Pollard's Rho ($b/2$) satisface:
+\begin{equation}
+\frac{b}{\sqrt{\log_2\log_2 b}} < \frac{b}{2} \iff \log_2\log_2 b > 4 \iff b > 2^{16} = 65{,}536\text{ bits}.
+\label{eq:crossover}
+\end{equation}
+As\'i, en $b=256$ bits se obtiene $256/\sqrt{3} \approx 147.80 > 128$, igualando a Rho reci\'en en $b = 65{,}536$ ($32{,}768 = 32{,}768$) y super\'andolo s\'olo en $b > 65{,}536$ (p.ej., $b = 131{,}072$: $64{,}831.04 < 65{,}536$).
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Comparativa t\'ecnica y asint\'otica entre ataques cl\'asicos, Meru-Pingala ($Q_b$) y Liu, Zhang \& Ren (23 de noviembre de 2026).}
+\label{tab:comparativa}
+\begin{tabular}{@{}p{2.65cm}p{3.8cm}p{4.3cm}p{5.1cm}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Pollard's Rho / BSGS} & \textbf{Meru-Pingala ($Q_b$)} & \textbf{Liu, Zhang \& Ren (Nov 2026)} \\
+\midrule
+Bits aleatorios & S\'i (Rho) / No (BSGS) & Cero (100\% determinista) & Cero (100\% determinista) \\
+Tiempo te\'orico & $2^{b/2}$ & $\sum_{i=1}^{k}\binom{b}{i}$ (estruct.) / $\approx 2^b$ (peor caso) & $2^{O(b/\sqrt{\log\log b})} = p^{o(1)}$ \\
+Memoria & $\mathcal{O}(1)$ (Rho) / $2^{b/2}$ (BSGS) & $\mathcal{O}(b)$ (base di\'adica $\mathcal{B}$) & $2^{O(b/(\log b)^{1/4})}$ \\
+Dependencia externa & Ninguna & Ninguna & Contracci\'on Cauchy-Hermite (OpenAI, Oct 2026) \\
+Costo en $b=256$ bits & $2^{128}$ ops & $2^{251.7}$ (estrato central) & $\ge 2^{147.8}$ ops (incluso con $c=1$) \\
+?`Rompe Bitcoin/ECDSA? & No & No (salvo claves d\'ebiles) & No (solo supera a Rho para $b > 65{,}536$ bits) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Verificaci\'on Emp\'irica Reproducible ($b \in \{16,20,24\}$)}
+Se ejecut\'o un laboratorio reproducible de c\'odigo abierto sobre tres curvas de orden primo certificadas por el teorema de Hasse-Lagrange ($a=0$, familia \texttt{secp256k1}): $E_{16}(\mathbb{F}_{65521})$ ($b=17, n=65{,}353$), $E_{20}(\mathbb{F}_{1048423})$ ($b=6, n=1{,}046{,}701$) y $E_{24}(\mathbb{F}_{16777213})$ ($y^2 \equiv x^3 + 7, n=16{,}770{,}451$). Mediante sumas prefijas recursivas sobre $\mathcal{B}$, cada candidato en $S_k$ requiere $\approx 1$ suma el\'iptica y $0$ doblados durante la b\'usqueda.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Benchmark determinista Meru-Pingala ($Q_b$) vs.\ BSGS ($k \in \{1,2,3\}$) y control de peso uniforme ($k=8$).}
+\label{tab:bench}
+\begin{tabular}{@{}ccrrrrrr@{}}
+\toprule
+$b$ & $k$ & \textbf{Meru ops} & \textbf{BSGS ops} & \textbf{Red.\ ops} & \textbf{Mem $Q_b$} & \textbf{Mem BSGS} & \textbf{Red.\ mem} \\
+\midrule
+16 & 1 & 15 & 286 & $19.07\times$ & 16 pts & 256 pts & $16.0\times$ \\
+16 & 2 & 79 & 319 & $4.04\times$ & 16 pts & 256 pts & $16.0\times$ \\
+16 & 3 & 427 & 321 & $0.75\times$ & 16 pts & 256 pts & $16.0\times$ \\
+20 & 1 & 19 & 1,150 & $60.53\times$ & 20 pts & 1,024 pts & $51.2\times$ \\
+20 & 2 & 117 & 1,279 & $10.93\times$ & 20 pts & 1,024 pts & $51.2\times$ \\
+20 & 3 & 819 & 1,281 & $1.56\times$ & 20 pts & 1,024 pts & $51.2\times$ \\
+24 & 1 & 23 & 4,606 & $200.26\times$ & 24 pts & 4,096 pts & $170.7\times$ \\
+24 & 2 & 178 & 5,119 & $28.76\times$ & 24 pts & 4,096 pts & $170.7\times$ \\
+24 & 3 & 1,399 & 5,121 & $3.66\times$ & 24 pts & 4,096 pts & $170.7\times$ \\
+\midrule
+16 & 8* & 12,870* & 340 & $0.026\times$ & 16 pts & 256 pts & $16.0\times$ \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+{\raggedright\tiny *Control de entrop\'ia balanceada ($d=21{,}845$, $k=b/2=8$): $|S_8|=\binom{16}{8}=12{,}870 \gg 340$ ops BSGS.\par}
+\end{table}
+
+Todos los experimentos (17/17 pruebas \texttt{pytest}) fueron validados por la compuerta determinista de 8 aspectos Ashta-Gate (media ponderada $0.9667$, veredicto \texttt{PASS}, certificado \texttt{eba16cda...6248}) emitiendo el recibo encadenado SHA-256 determinista \texttt{9c3f92f6b860e868...0a70ad2}.
+
+\section{Declaraci\'on de Prioridad, Alcance y L\'imites}
+\noindent\textbf{Registro de Prioridad (Junio -- Noviembre 2026):}
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item \textbf{Junio -- Octubre 2026:} Formulaci\'on arquitect\'onica y prototipado de orquestaci\'on determinista sin entrop\'ia aleatoria (\emph{zero-RNG}), mapeo algebraico sobre el hipercubo $Q_b$ (Meru-Pingala) y exploraci\'on de paralelizaci\'on en kernels de GPU para estructuras discretas.
+    \item \textbf{Noviembre 2026 (previo/paralelo a ePrint 23 Nov):} Publicaci\'on verificable en Zenodo (\texttt{10.5281/zenodo.23054158})~\cite{padilla2026meru} consolidando el marco determinista Meru-Pingala y sus invariantes falsables, seguido de la verificaci\'on reproducible en notebook (\texttt{ecdlp\_meru\_pingala\_reporte.ipynb}) y repositorio p\'ublico verificado.
+\end{itemize}
+
+\noindent\textbf{Alcance y L\'imite de Honestidad Cient\'ifica:}
+Este trabajo separa de forma expl\'icita y falsable dos planos que no deben confundirse: (a) la arquitectura determinista $Q_b$ de memoria $\mathcal{O}(b)$, eficaz para auditor\'ia de claves d\'ebiles de bajo peso de Hamming ($k \le k^*$) y benchmarking determinista paralelizable en GPU/CPU; y (b) la prueba asint\'otica $p^{o(1)}$ de Liu, Zhang y Ren mediante contracci\'on de tensores booleanos de Cauchy-Hermite, cuyo cruce frente a Pollard's Rho ocurre estrictamente para $b > 65{,}536$ bits. En consecuencia, \textbf{ninguno de los dos m\'etodos rompe ECDSA de 256 bits} ni amenaza claves criptogr\'aficas uniformes en producci\'on.
+
+\begin{thebibliography}{4}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\footnotesize
+\bibitem{padilla2026meru}
+A. D. Padilla Arriaga, ``Meru-Pingala-Inspired Deterministic Orchestration of Evidence-Gated LLM Workflows (v1.1.0),'' \textit{Zenodo}, DOI: \texttt{10.5281/zenodo.23054158}, 2026.
+\bibitem{lzr2026}
+S. Liu, B. Zhang y K. Ren, ``A Deterministic Subexponential-time Algorithm for the Discrete Logarithm Problem,'' \textit{Preprint}, 23 de noviembre de 2026.
+\bibitem{landauer1961}
+R. Landauer, ``Irreversibility and Heat Generation in the Computing Process,'' \textit{IBM J. Res. Dev.}, vol. 5, no. 3, pp. 183--191, 1961.
+\bibitem{pollard1978}
+J. M. Pollard, ``Monte Carlo Methods for Index Computation ($\bmod\,p$),'' \textit{Mathematics of Computation}, vol. 32, no. 143, pp. 918--924, 1978.
+\end{thebibliography}
+
+\end{document}

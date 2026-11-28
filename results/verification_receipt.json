@@ -1,0 +1,107 @@
+{
+  "schema": "jayah-ashta-receipt-chain/v1",
+  "verdict": "PASS",
+  "fail_closed": true,
+  "all_invariants_passed": true,
+  "invariant_checks": {
+    "curves_all_certified": true,
+    "bijections_all_pass": true,
+    "weak_keys_all_recovered_and_match_bsgs": true,
+    "meru_beats_bsgs_ops_and_mem_on_b24_weak_keys": true,
+    "uniform_key_honesty_boundary_verified": true,
+    "asymptotic_b256_ecdsa_unbroken": true,
+    "asymptotic_crossover_exact_65536": true,
+    "landauer_bound_valid": true
+  },
+  "ashta_gate": {
+    "scores": {
+      "prithvi": 1.0,
+      "jala": 1.0,
+      "agni": 1.0,
+      "vayu": 1.0,
+      "akasha": 1.0,
+      "manas": 0.6333,
+      "buddhi": 1.0,
+      "ahamkara": 1.0
+    },
+    "weighted_mean": 0.9667,
+    "verdict": "pass",
+    "reasons": [],
+    "certificate": "eba16cda4e39c21a1b5a5d86248adfe16632e228ef7ab3712bb6738e08c36248",
+    "input_sha256": "65b717810d795f574b20e9b1477b64f11e92e91dc69be6ce6149373aeed82f4e"
+  },
+  "ashta_trace": {
+    "question": "Does deterministic Meru-Pingala Q_b stratum search recover low-Hamming-weight ECDLP keys over certified prime curves while preserving asymptotic and ECDSA security limits against BSGS and Liu-Zhang-Ren?",
+    "answer": "Yes for low-Hamming-weight weak keys (k in {1,2,3}) across 3 certified prime-order curves (b in {16,20,24}): all 9 weak-key instances were deterministically recovered with zero random bits (all_recovered=True) and O(b) dyadic memory vs O(sqrt(n)) BSGS. Explicit limit: Meru-Pingala Q_b does NOT break 256-bit uniform ECDSA because central stratum C(256,128) ~ 2^251.67 >> 2^128, and Liu-Zhang-Ren (2^{b/sqrt(log2 log2 b)}) only beats Pollard's Rho 2^(b/2) strictly above b > 65536 bits (at b=256: 2^147.80 > 2^128; at b=65536: 2^32768.0 == 2^32768; at b=131072: 2^64831.04 < 2^65536).",
+    "claims": [
+      {
+        "text": "All prime-order curves b in {16,20,24} satisfy prime p, prime n, non-singular discriminant, nG=O, and Hasse-Lagrange uniqueness.",
+        "evidence": "certified_curves=3 all_certified=True"
+      },
+      {
+        "text": "Uddishta/Nashta bijections over Q_b and Meru-Prastara combinadic strata S_k pass exact round-trip and binomial sum checks.",
+        "evidence": "{\"binary_roundtrip_ok\": true, \"binomial_sum_exact\": true, \"combinadic_b\": 12, \"combinadic_k\": 4, \"combinadic_roundtrip_ok\": true, \"combinadic_shard_recovery_ok\": true, \"combinadic_shard_worker_hit\": 2, \"combinadic_shard_workers\": 4, \"combinadic_states_checked\": 495, \"q10_vertices_checked\": 1024}"
+      },
+      {
+        "text": "Deterministic zero-RNG Meru-Pingala Q_b stratum search recovers every k in {1,2,3} weak key identically to BSGS using O(b) stored points.",
+        "evidence": "weak_key_cases=9 all_verified=True"
+      },
+      {
+        "text": "Scientific honesty limit: full-entropy 256-bit ECDSA keys resist Q_b central stratum (2^251.7) and Liu-Zhang-Ren (2^147.8 at c=1); crossover occurs strictly for b > 65536 bits.",
+        "evidence": "b256_central=251.6728, b256_lzr=147.8017, crossover_bits=65536.0, landauer_j_per_bit=2.870978885078724e-21"
+      }
+    ],
+    "assumptions": [
+      "Prime-field short Weierstrass elliptic curves E(F_p) of verified prime order n",
+      "Generic group model baseline for Pollard's Rho / BSGS at O(2^(b/2))",
+      "Room-temperature Landauer lower bound at T = 300 K (k_B * T * ln 2)",
+      "Unit asymptotic constant c = 1 lower-bounding Liu-Zhang-Ren 2^(O(b/sqrt(log log b)))"
+    ],
+    "alternatives": [
+      "Shanks Baby-Step Giant-Step (BSGS) deterministic O(sqrt(n)) time / O(sqrt(n)) memory baseline",
+      "Pollard's Rho randomized O(sqrt(n)) time / O(1) memory baseline",
+      "Liu, Zhang & Ren (Nov 2026) deterministic subexponential 2^(O(b/sqrt(log log b))) algorithm"
+    ],
+    "falsifiable_by": "Any curve failing Hasse-Lagrange certification, any Uddishta/Nashta round-trip mismatch, any weak key where d*G != Q or Meru != BSGS, or any bit size b <= 65536 where b/sqrt(log2(log2(b))) < b/2 refutes the benchmark invariants.",
+    "uncertainty": 0.0,
+    "limits": "Explicit limit: Meru-Pingala Q_b targets deterministic weak-key / low-Hamming-weight auditing and reproducible benchmarking; it does NOT break uniform 256-bit ECDSA.",
+    "invariants": {
+      "cfl": 0.0,
+      "max_div": 0.0
+    }
+  },
+  "genesis_sha256": "4ef2270b5c582e145cf276bf9ff23acd2e8d7a2c95b469af7c08e6bc6366fdb8",
+  "chain": [
+    {
+      "stage": "stage_1_certified_curves",
+      "prev_sha256": "4ef2270b5c582e145cf276bf9ff23acd2e8d7a2c95b469af7c08e6bc6366fdb8",
+      "payload_sha256": "a6cb9eba1ded7d5e79bdf750b2b0b01a39b4ec13c794c2e9ef00faf931e867e6",
+      "link_sha256": "eb3826eb213efee2263ebd66a261b4620ed9454413e06e410da2b9741eefe547"
+    },
+    {
+      "stage": "stage_2_bijection_checks",
+      "prev_sha256": "eb3826eb213efee2263ebd66a261b4620ed9454413e06e410da2b9741eefe547",
+      "payload_sha256": "38af1d0fe3388d4b837f830c7416341adafd6b6c08d2ddeb2e006e62bbfa0598",
+      "link_sha256": "e047759d98db5a497c7c3145b32d0dda91058dbdf60e36f197c880472aec1b32"
+    },
+    {
+      "stage": "stage_3_weak_key_benchmarks",
+      "prev_sha256": "e047759d98db5a497c7c3145b32d0dda91058dbdf60e36f197c880472aec1b32",
+      "payload_sha256": "bf77507f3b1795e8213bdcb1946b123ec140861d87d90dbab4ce50a5b88005a6",
+      "link_sha256": "d73b5138342151c5072e39b31c46be2f8622a36a78219eed5c45ec4f18c4f903"
+    },
+    {
+      "stage": "stage_4_uniform_control_and_asymptotics",
+      "prev_sha256": "d73b5138342151c5072e39b31c46be2f8622a36a78219eed5c45ec4f18c4f903",
+      "payload_sha256": "0a71df5c106247bc7729159a036f5d1da17a6fc1b555e9cd9c6a77bfbc63fe1b",
+      "link_sha256": "f5c9ee8c77e8cc2ce53d5b6b43614b8494dd18cc92d0958872f78505c7cfb6f9"
+    },
+    {
+      "stage": "stage_5_invariants_and_ashta_gate",
+      "prev_sha256": "f5c9ee8c77e8cc2ce53d5b6b43614b8494dd18cc92d0958872f78505c7cfb6f9",
+      "payload_sha256": "f46e5146833e422aa6d6e52bd09e4758e96b86c405f51e5e090a51820082575a",
+      "link_sha256": "9c3f92f6b860e8689a2b1a5e1cf98c9a4e23432b185e32a63bec23d0d0a70ad2"
+    }
+  ],
+  "receipt_sha256": "9c3f92f6b860e8689a2b1a5e1cf98c9a4e23432b185e32a63bec23d0d0a70ad2"
+}

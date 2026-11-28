@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecdlp-hypercube-qb-benchmark"
+version = "1.0.0"
+description = "Reproducible ECDLP Meru-Pingala (Q_b) weak-key & asymptotic complexity benchmark lab with deterministic Ashta-Gate SHA-256 verification receipts."
+authors = [{ name = "Axel Domingo Padilla Arriaga" }]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
